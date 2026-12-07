@@ -5,10 +5,11 @@ describe('index.js barrels', () => {
 	for (const [folder, expectedNames] of [
 		['config', ['config']],
 		['core', ['gather', 'generateTree']],
+		['diff', ['getChangedFiles']],
 		['helpers', ['specialFileHandler']],
 		['ignore', ['IgnoreResolver', 'defaultIgnoreList', 'flatDefaultIgnoreList']],
 		['input', ['buildAskAbout', 'readFlags']],
-		['shared', ['configFileName', 'configurationDefault', 'outputFileName']],
+		['shared', ['configFileName', 'configurationDefault', 'fileStatus', 'gitStatusLetters', 'outputFileName']],
 		['utils', ['clipboardWrite', 'countTokens', 'formatFiles', 'formatFinal', 'formatTree']],
 		['validation', ['validateDirectory']],
 	]) {
