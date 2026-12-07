@@ -3,11 +3,10 @@
 A glimpse of ongoing work and planned features.
 
 ## 🎯 Next Release
-- Not Planned Yet
+- [ ] Add a diff mode to only gather files changed since the last git commit or last run instead of regenerating the full context every time.
 ---
 
 ## 💡 Future Ideas & Backlog
-- Add a diff mode to only gather files changed since the last git commit or last run instead of regenerating the full context every time.
 - Add a `-f` / `--focus` feature to analyze selected files, trace their imports using AST, and aggregate related data.
 - Support multiple output formats (`--format json`, `--format markdown`) for easier piping into other tools.
 - Relying on Bun as a faster and better alternative to Node.js
