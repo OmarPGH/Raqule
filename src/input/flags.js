@@ -1,6 +1,6 @@
 import { program, Option, InvalidArgumentError } from 'commander';
 import packageInfo from '../../package.json' with { type: 'json' }
-import { outputFileName, configFileName } from '../shared/constants.js';
+import { outputFileName, configFileName, diffModes } from '../shared/constants.js';
 
 function parseDepth(value) {
     const normalized = value.toLowerCase();
@@ -38,6 +38,7 @@ function readFlags() {
         .option('-s, --skip-save', `Skip saving the output file (${outputFileName})`)
         .option('-d, --depth <value>', 'Set the maximum folder depth. Accepts a whole number (1 or greater), or `infinity`/`inf`/`max` (case-insensitive) for no limit. Defaults to `Infinity` (no limit) when omitted', parseDepth, Infinity)
         .addOption(new Option('-D, --default', "Automatically selects the default option for prompts & confirmations").conflicts(['output', 'directoryPath', 'createConfig']))
+        .addOption(new Option('--df, --diff [mode]', 'Gather only what changed since the last commit').choices(diffModes.map(({ value }) => value)))
         .option('--dp, --directory-path <path>', 'The project directory to gather (skips the directory prompt)')
         .option('-e, --exclude <patterns...>', 'Skip these names in the contents, and do not expand them in the tree')
         .option('--ce, --content-exclude <patterns...>', 'Skip these names in the contents only')

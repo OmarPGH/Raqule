@@ -11,7 +11,7 @@ const BINARY_EXTENSIONS = new Set([
 	'exe', 'dll', 'so', 'bin', 'class', 'wasm',
 ]);
 
-async function gather(dirPath, flags, configuration, rootDirPath = dirPath) {
+async function gather(dirPath, flags, configuration, rootDirPath = dirPath, onlyPaths) {
 	async function gatherProcess(dirPath, currentDepth = 1) {
 		if (currentDepth > flags.depth) return {};
 		
@@ -33,6 +33,8 @@ async function gather(dirPath, flags, configuration, rootDirPath = dirPath) {
 				};
 				continue;
 			}
+
+			if (onlyPaths && !onlyPaths.has(relativePath)) continue;
 
 			const extension = path.extname(itemName).slice(1);
 
