@@ -9,8 +9,8 @@ describe('index.js barrels', () => {
 		['helpers', ['specialFileHandler']],
 		['ignore', ['IgnoreResolver', 'defaultIgnoreList', 'flatDefaultIgnoreList']],
 		['input', ['buildAskAbout', 'readFlags']],
-		['shared', ['configFileName', 'configurationDefault', 'diffModeDefault', 'diffModes', 'fileStatus', 'gitStatusLetters', 'outputFileName', 'treeSymbols']],
-		['utils', ['clipboardWrite', 'countTokens', 'formatFiles', 'formatFinal', 'formatTree']],
+		['shared', ['binaryPlaceholder', 'configFileName', 'configurationDefault', 'diffContextLines', 'diffModeDefault', 'diffModes', 'fileStatus', 'gitStatusLetters', 'outputFileName', 'sectionEnd', 'treeSymbols']],
+		['utils', ['clipboardWrite', 'countTokens', 'formatFiles', 'formatFinal', 'formatSummary', 'formatTree']],
 		['validation', ['validateDirectory']],
 	]) {
 		it(`exports exactly ${expectedNames.join(', ')} from src/${folder}`, async () => {

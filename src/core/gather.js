@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { specialFileHandler } from '../helpers/index.js';
 import { IgnoreResolver } from '../ignore/index.js';
+import { binaryPlaceholder } from '../shared/constants.js';
 
 const BINARY_EXTENSIONS = new Set([
 	'png', 'jpg', 'jpeg', 'gif', 'webp', 'ico', 'bmp', 'svg',
@@ -43,7 +44,8 @@ async function gather(dirPath, flags, configuration, rootDirPath = dirPath, only
 					isFolder: false,
 					path: itemPath,
 					relativePath: relativePath,
-					content: '[Binary file skipped]',
+					content: binaryPlaceholder,
+					isBinary: true,
 					extension,
 				};
 				continue;

@@ -6,7 +6,10 @@ export const gitStatusLetters = { A: fileStatus.added, M: fileStatus.modified, D
 export const diffModes = [
 	{ value: "full", description: "The whole project tree + the changed files", fullTree: true },
 	{ value: "short", description: "Only the changed files, in the tree and the contents" },
-	{ value: "lines", description: "Only the changed tree + the added and removed lines" },
+	{ value: "lines", description: "Only the changed tree + the added and removed lines", onlyLines: true },
 ];
 export const diffModeDefault = "full";
+export const diffContextLines = 3;
 export const treeSymbols = { middle: "├── ", last: "└── ", pipe: "│   ", space: "    " };
+export const sectionEnd = `${"-".repeat(5)}~END~${"-".repeat(5)}\n\n`;
+export const binaryPlaceholder = "[Binary file skipped]";

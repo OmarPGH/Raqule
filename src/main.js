@@ -32,8 +32,8 @@ async function main() {
 			condition: () => !flags.tree,
 			action: async () => {
 				const filesTree = await gather(dirPath, flags, configuration, dirPath, diff?.onlyPaths);
-				const formattedFiles = formatFiles(filesTree);
-				finalContent = formatFinal(formattedTree, formattedFiles);
+				const formattedFiles = formatFiles(diff ? await diff.shapeFiles(filesTree) : filesTree);
+				finalContent = formatFinal(formattedTree + (diff?.summary ?? ''), formattedFiles);
 			}
 		},
 		{

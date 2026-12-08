@@ -7,5 +7,7 @@ export async function getChangedFiles(dirPath) {
 	const tracked = await getTrackedChanges(git);
 	const untracked = await getUntrackedFiles(git);
 
-	return [...tracked, ...untracked];
+	const trackedPaths = new Set(tracked.map(({ relativePath }) => relativePath));
+
+	return [...tracked, ...untracked.filter(({ relativePath }) => !trackedPaths.has(relativePath))];
 }
