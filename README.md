@@ -320,7 +320,7 @@ rql -n -C
 
 **Example** (`rql --diff lines`, after editing `server.js`, deleting `legacy.js`, and adding `config.js`):
 
-````text
+``````text
 Project Tree:
 
 ```
@@ -358,7 +358,7 @@ src/server.js (modified) Content :
 `````
 
 -----~END~-----
-````
+``````
 
 ---
 
