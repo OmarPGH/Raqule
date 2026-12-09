@@ -5,6 +5,7 @@ import { readFlags, buildAskAbout } from './input/index.js';
 import { gather, generateTree } from './core/index.js';
 import { validateDirectory } from './validation/index.js';
 import { outputFileName } from './shared/index.js';
+import { prepareDiff } from './diff/index.js';
 import { config } from './config/index.js';
 
 async function main() {
@@ -14,7 +15,14 @@ async function main() {
 	const askAbout = buildAskAbout(flags);
 	const dirPath = await validateDirectory(path.resolve(await askAbout.dirPath()));
 	const configuration = await config(dirPath, askAbout);
-	const treeStr = await generateTree(dirPath, flags, configuration);
+	const diff = flags.diff ? await prepareDiff(dirPath, flags, configuration, askAbout) : undefined;
+
+	if (diff === null) {
+		console.log('\nNo changes since the last commit.');
+		return;
+	}
+
+	const treeStr = diff ? diff.treeStr : await generateTree(dirPath, flags, configuration);
 	const formattedTree = formatTree(treeStr);
 	let finalContent = formattedTree;
 	let totalTokens;
@@ -23,9 +31,9 @@ async function main() {
 		{
 			condition: () => !flags.tree,
 			action: async () => {
-				const filesTree = await gather(dirPath, flags, configuration);
-				const formattedFiles = formatFiles(filesTree);
-				finalContent = formatFinal(formattedTree, formattedFiles);
+				const filesTree = await gather(dirPath, flags, configuration, dirPath, diff?.onlyPaths);
+				const formattedFiles = formatFiles(diff ? await diff.shapeFiles(filesTree) : filesTree);
+				finalContent = formatFinal(formattedTree + (diff?.summary ?? ''), formattedFiles);
 			}
 		},
 		{

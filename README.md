@@ -30,6 +30,7 @@
 - [Building from Source (Developers & Termux Users)](#️-building-from-source)
 - [How Raqule Runs](#️-how-raqule-runs)
 - [Available Flags](#-available-flags)
+- [Diff Mode](#-diff-mode)
 - [Filtering Files & Folders](#️-filtering-files--folders)
 - [Project Config File](#️-project-config-file)
 - [Default Ignore List](#-default-ignore-list)
@@ -45,6 +46,8 @@
 * **Visual Project Tree:** Generates a structured directory tree so LLMs instantly understand your architecture.
 
 * **Smart File Gathering:** Appends all relevant source code files sequentially with code block formatting. Recognized binary files are skipped and represented by a placeholder instead of having their contents read.
+
+* **Diff Mode:** Gather only the files changed since your last Git commit (`--diff`), as whole files or just the added and removed lines, instead of the whole project every time.
 
 * **Fine-Grained Filtering:** Exclude or include files/folders globally, or separately for the tree and the contents.
 
@@ -77,6 +80,8 @@
 * **[micromatch](https://www.npmjs.com/package/micromatch)** - Glob pattern matching for filtering files and folders
 
 * **[Zod](https://www.npmjs.com/package/zod)** - Schema validation for configuration parameters
+
+* **[simple-git](https://www.npmjs.com/package/simple-git)** - Reads the changed files from Git for diff mode
 
 * **[Clipboardy](https://www.npmjs.com/package/clipboardy)** - Cross-platform terminal & Node.js clipboard interface
 
@@ -245,6 +250,7 @@ If you pass both `-n` and `-D`, `-D` wins and Raqule prints a warning.
 | `-c, --copy` | Copy the result/output to your clipboard, and also save it to `raqule-output.md` |
 | `-C, --create-config` | Create `raqule-config.toml` if the project has none, without asking |
 | `-d, --depth <value>` | Set the maximum folder depth. Accepts a whole number (1 or greater), or `infinity`/`inf`/`max` (case-insensitive) for no limit. Defaults to `Infinity` (no limit) when omitted |
+| `--df, --diff [mode]` | Gather only what changed since the last Git commit. `mode` is `full`, `short` or `lines`; without it Raqule asks. See [Diff Mode](#-diff-mode) |
 | `-D, --default` | Automatically select the default option for every prompt. Can't be combined with `-o`, `--dp`, or `-C` |
 | `--dp, --directory-path <path>` | The project directory to gather (skips the directory prompt) |
 | `-e, --exclude <patterns...>` | Skip these names/patterns in the contents, and do not expand them in the tree |
@@ -281,6 +287,8 @@ rql -t
 rql -T
 # Skip all files inside "src/secrets/" in the contents only (the tree is not affected)
 rql --ce "src/secrets/**"
+# Gather only what changed since the last commit, as added/removed lines
+rql --df lines
 # Never prompt: use the defaults for everything (CI/scripts)
 rql -D
 # Never prompt, but choose the project folder and the output folder
@@ -288,6 +296,69 @@ rql -n --dp ./my-project -o ./out
 # Never prompt, and create the config file if the project has none
 rql -n -C
 ```
+
+---
+
+## 🔀 Diff Mode
+
+`--df`/`--diff` gathers only what changed since the last Git commit, so you don't send the whole project to your LLM again after a small edit.
+
+| Mode | Tree | Contents |
+| :--- | :--- | :--- |
+| `full` (default) | the whole project | the changed files |
+| `short` | the changed files only | the changed files |
+| `lines` | the changed files only | only the added and removed lines (3 lines of context) |
+
+`rql --diff` asks which mode you want. `rql --diff lines` skips the question, and `-n`/`-D` use `full`.
+
+* New files that Git doesn't track yet are included as **untracked**. In `lines` mode every one of their lines starts with `+`.
+* Deleted files are listed by name and marked `(deleted)`, without content.
+* A summary of the changes sits between the tree and the contents, and each file title shows its status.
+* `-t` with `--diff` prints only the tree of the changes, whatever the mode.
+* The ignore rules, `-d`, and the usual flags still apply. A file excluded with `--ce` stays listed, only its content is skipped.
+* If nothing changed, Raqule says so and writes no file. Git must be installed, and the project must be a Git repository with at least one commit.
+
+**Example** (`rql --diff lines`, after editing `server.js`, deleting `legacy.js`, and adding `config.js`):
+
+````text
+Project Tree:
+
+```
+my-app
+└── src/
+    ├── config.js
+    ├── legacy.js (deleted)
+    └── server.js
+```
+
+-----~END~-----
+
+Changes since the last commit:
+
+- deleted: src/legacy.js
+- modified: src/server.js
+- untracked: src/config.js
+
+-----~END~-----
+
+src/config.js (untracked) Content :
+
+`````diff
++export const name = "app";
+`````
+
+-----~END~-----
+
+src/server.js (modified) Content :
+
+`````diff
+@@ -1 +1 @@
+-const port = 3000;
++const port = 8080;
+`````
+
+-----~END~-----
+````
 
 ---
 
@@ -401,6 +472,19 @@ Raqule
 │   │   ├── gather.js
 │   │   ├── index.js
 │   │   └── tree.js
+│   ├── diff/
+│   │   ├── buildChangesTree.js
+│   │   ├── getChangedFiles.js
+│   │   ├── getGatherableChanges.js
+│   │   ├── git/
+│   │   │   ├── getFileLines.js
+│   │   │   ├── getTrackedChanges.js
+│   │   │   ├── getUntrackedFiles.js
+│   │   │   └── openRepository.js
+│   │   ├── index.js
+│   │   ├── markStatuses.js
+│   │   ├── prepareDiff.js
+│   │   └── showOnlyLines.js
 │   ├── helpers/
 │   │   ├── index.js
 │   │   └── specialFiles.js
@@ -437,6 +521,12 @@ Raqule
     ├── core/
     │   ├── gather.test.js
     │   └── tree.test.js
+    ├── diff/
+    │   ├── buildChangesTree.test.js
+    │   ├── diffCli.test.js
+    │   ├── getChangedFiles.test.js
+    │   ├── getGatherableChanges.test.js
+    │   └── prepareDiff.test.js
     ├── helpers/
     │   └── specialFiles.test.js
     ├── ignore/
@@ -452,7 +542,8 @@ Raqule
     │   └── constants.test.js
     ├── support/
     │   ├── runCli.js
-    │   └── tempProject.js
+    │   ├── tempProject.js
+    │   └── tempRepo.js
     ├── utils/
     │   ├── format.test.js
     │   └── tokens.test.js
@@ -462,6 +553,7 @@ Raqule
 
 - **`config/`** — reads, checks, and writes `raqule-config.toml`.
 - **`core/`** — builds the project tree and gathers the file contents.
+- **`diff/`** — finds the files changed since the last commit (through Git) and shapes the output of diff mode.
 - **`ignore/`** — the default ignore list and the logic that decides what to skip.
 - **`input/`** — CLI flags and interactive prompts.
 - **`validation/`** — input checks, like the directory path.

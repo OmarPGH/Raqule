@@ -26,6 +26,7 @@
     "commander": "^15.1.0",
     "js-tiktoken": "^1.0.21",
     "micromatch": "^4.0.8",
+    "simple-git": "^4.2.1",
     "smol-toml": "^1.9.0",
     "zod": "^4.6.7"
   }

@@ -5,11 +5,12 @@ describe('index.js barrels', () => {
 	for (const [folder, expectedNames] of [
 		['config', ['config']],
 		['core', ['gather', 'generateTree']],
+		['diff', ['buildChangesTree', 'getChangedFiles', 'getGatherableChanges', 'prepareDiff']],
 		['helpers', ['specialFileHandler']],
 		['ignore', ['IgnoreResolver', 'defaultIgnoreList', 'flatDefaultIgnoreList']],
 		['input', ['buildAskAbout', 'readFlags']],
-		['shared', ['configFileName', 'configurationDefault', 'outputFileName']],
-		['utils', ['clipboardWrite', 'countTokens', 'formatFiles', 'formatFinal', 'formatTree']],
+		['shared', ['binaryPlaceholder', 'configFileName', 'configurationDefault', 'diffContextLines', 'diffModeDefault', 'diffModes', 'fileStatus', 'gitStatusLetters', 'outputFileName', 'sectionEnd', 'treeSymbols']],
+		['utils', ['clipboardWrite', 'countTokens', 'formatFiles', 'formatFinal', 'formatSummary', 'formatTree']],
 		['validation', ['validateDirectory']],
 	]) {
 		it(`exports exactly ${expectedNames.join(', ')} from src/${folder}`, async () => {

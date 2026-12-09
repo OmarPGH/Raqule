@@ -1,5 +1,12 @@
+import { sectionEnd } from '../shared/constants.js';
+
 export function formatTree(treeStr) {
-	return `Project Tree:\n\n\`\`\`\n${treeStr}\n\`\`\`\n\n${'-'.repeat(5)}~END~${'-'.repeat(5)}\n\n`;
+	return `Project Tree:\n\n\`\`\`\n${treeStr}\n\`\`\`\n\n${sectionEnd}`;
+}
+
+export function formatSummary(changes) {
+	const lines = changes.map(({ relativePath, status }) => `- ${status}: ${relativePath}`).join('\n');
+	return `Changes since the last commit:\n\n${lines}\n\n${sectionEnd}`;
 }
 
 export function formatFiles(filesObj) {
@@ -12,7 +19,8 @@ export function formatFiles(filesObj) {
 				continue;
 			}
 
-			formattedFiles.push(`${entry.relativePath} Content :\n\n\`\`\`\`\`${entry.extension}\n${entry.content}\n\`\`\`\`\`\n\n${'-'.repeat(5)}~END~${'-'.repeat(5)}\n\n`);
+			const mark = entry.status ? ` (${entry.status})` : '';
+			formattedFiles.push(`${entry.relativePath}${mark} Content :\n\n\`\`\`\`\`${entry.extension}\n${entry.content}\n\`\`\`\`\`\n\n${sectionEnd}`);
 		}
 
 		return formattedFiles;

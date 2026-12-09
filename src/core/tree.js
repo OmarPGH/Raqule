@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { IgnoreResolver } from '../ignore/index.js';
+import { treeSymbols } from '../shared/constants.js';
 
 async function generateTree(dirPath, flags, configuration, rootDirPath = dirPath) {
     async function generateTreeProcess(dirPath, indent = '', currentDepth = 1) {
@@ -18,7 +19,7 @@ async function generateTree(dirPath, flags, configuration, rootDirPath = dirPath
             const itemName = item.name;
 
             const isLast = i === items.length - 1;
-            const pointer = isLast ? '└── ' : '├── ';
+            const pointer = isLast ? treeSymbols.last : treeSymbols.middle;
 
             const suffix = item.isDirectory() ? '/' : '';
             treeStr += `${indent}${pointer}${itemName}${suffix}\n`;
@@ -28,7 +29,7 @@ async function generateTree(dirPath, flags, configuration, rootDirPath = dirPath
                 const relativePath = path.relative(rootDirPath, subPath).split(path.sep).join('/');
 
                 if (!ignored.isIgnored(relativePath, itemName)) {
-                    const nextIndent = indent + (isLast ? '    ' : '│   ');
+                    const nextIndent = indent + (isLast ? treeSymbols.space : treeSymbols.pipe);
                     treeStr += await generateTreeProcess(subPath, nextIndent, currentDepth + 1);
                 }
             }

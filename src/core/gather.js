@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { specialFileHandler } from '../helpers/index.js';
 import { IgnoreResolver } from '../ignore/index.js';
+import { binaryPlaceholder } from '../shared/constants.js';
 
 const BINARY_EXTENSIONS = new Set([
 	'png', 'jpg', 'jpeg', 'gif', 'webp', 'ico', 'bmp', 'svg',
@@ -11,7 +12,7 @@ const BINARY_EXTENSIONS = new Set([
 	'exe', 'dll', 'so', 'bin', 'class', 'wasm',
 ]);
 
-async function gather(dirPath, flags, configuration, rootDirPath = dirPath) {
+async function gather(dirPath, flags, configuration, rootDirPath = dirPath, onlyPaths) {
 	async function gatherProcess(dirPath, currentDepth = 1) {
 		if (currentDepth > flags.depth) return {};
 		
@@ -34,6 +35,8 @@ async function gather(dirPath, flags, configuration, rootDirPath = dirPath) {
 				continue;
 			}
 
+			if (onlyPaths && !onlyPaths.has(relativePath)) continue;
+
 			const extension = path.extname(itemName).slice(1);
 
 			if (BINARY_EXTENSIONS.has(extension.toLowerCase())) {
@@ -41,7 +44,8 @@ async function gather(dirPath, flags, configuration, rootDirPath = dirPath) {
 					isFolder: false,
 					path: itemPath,
 					relativePath: relativePath,
-					content: '[Binary file skipped]',
+					content: binaryPlaceholder,
+					isBinary: true,
 					extension,
 				};
 				continue;
