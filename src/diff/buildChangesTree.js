@@ -1,7 +1,8 @@
 import path from 'node:path';
+import { IgnoreResolver } from '../ignore/index.js';
 import { fileStatus, treeSymbols } from '../shared/constants.js';
 
-function nestPaths(changes) {
+function nestPaths(changes, ignored) {
 	const root = new Map();
 
 	for (const { relativePath, status } of changes) {
@@ -9,13 +10,20 @@ function nestPaths(changes) {
 		const fileName = folders.pop();
 		let current = root;
 
-		for (const folder of folders) {
+		let isHidden = false;
+
+		for (const [i, folder] of folders.entries()) {
 			const key = `${folder}/`;
 			if (!current.has(key)) current.set(key, new Map());
 			current = current.get(key);
+
+			if (ignored.isIgnored(folders.slice(0, i + 1).join('/'), folder)) {
+				isHidden = true;
+				break;
+			}
 		}
 
-		current.set(fileName, status);
+		if (!isHidden) current.set(fileName, status);
 	}
 
 	return root;
@@ -35,6 +43,7 @@ function drawBranch(branch, indent = '') {
 	}).join('');
 }
 
-export function buildChangesTree(dirPath, changes) {
-	return `${path.basename(dirPath)}\n${drawBranch(nestPaths(changes))}`;
+export function buildChangesTree(dirPath, changes, flags, configuration) {
+	const ignored = new IgnoreResolver(flags, configuration, 'tree');
+	return `${path.basename(dirPath)}\n${drawBranch(nestPaths(changes, ignored))}`;
 }

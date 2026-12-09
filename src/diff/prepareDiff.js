@@ -14,7 +14,7 @@ export async function prepareDiff(dirPath, flags, configuration, askAbout) {
 	const { fullTree, onlyLines } = diffModes.find(({ value }) => value === diffMode) ?? {};
 
 	return {
-		treeStr: fullTree ? await generateTree(dirPath, flags, configuration) : buildChangesTree(dirPath, changes),
+		treeStr: fullTree ? await generateTree(dirPath, flags, configuration) : buildChangesTree(dirPath, changes, flags, configuration),
 		onlyPaths: new Set(changes.filter(({ status }) => status !== fileStatus.deleted).map(({ relativePath }) => relativePath)),
 		summary: formatSummary(changes),
 		shapeFiles: async (filesTree) => {
