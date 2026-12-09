@@ -45,7 +45,7 @@
 
 * **Visual Project Tree:** Generates a structured directory tree so LLMs instantly understand your architecture.
 
-* **Smart File Gathering:** Appends all relevant source code files sequentially with code block formatting. Recognized binary files are skipped and represented by a placeholder instead of having their contents read.
+* **Smart File Gathering:** Appends all relevant source code files sequentially with code block formatting. Binary files are skipped and represented by a placeholder instead of having their contents shown. A file counts as binary if its extension is a known binary one (images, videos, archives, Office files, and more), or if its first 8000 bytes contain a NUL byte, which is the same rule Git uses.
 
 * **Diff Mode:** Gather only the files changed since your last Git commit (`--diff`), as whole files or just the added and removed lines, instead of the whole project every time.
 
@@ -487,6 +487,7 @@ Raqule
 │   │   └── showOnlyLines.js
 │   ├── helpers/
 │   │   ├── index.js
+│   │   ├── readTextFile.js
 │   │   └── specialFiles.js
 │   ├── ignore/
 │   │   ├── defaultList.js
@@ -499,6 +500,7 @@ Raqule
 │   │   └── index.js
 │   ├── main.js
 │   ├── shared/
+│   │   ├── binaryExtensions.js
 │   │   ├── constants.js
 │   │   └── index.js
 │   ├── utils/
@@ -528,6 +530,7 @@ Raqule
     │   ├── getGatherableChanges.test.js
     │   └── prepareDiff.test.js
     ├── helpers/
+    │   ├── readTextFile.test.js
     │   └── specialFiles.test.js
     ├── ignore/
     │   ├── defaultList.test.js
@@ -559,7 +562,7 @@ Raqule
 - **`validation/`** — input checks, like the directory path.
 - **`utils/`** — standalone features (clipboard, tokens, output formatting).
 - **`helpers/`** — small secondary modules, not a feature on their own.
-- **`shared/`** — cross-cutting values everyone uses but nobody **"owns"** (constants).
+- **`shared/`** — cross-cutting values everyone uses but nobody **"owns"** (constants and the list of binary extensions).
 - **`test/`** — tests, in the same layout as `src/`. `test/support/` has helpers used by the tests (running the CLI, making temporary projects).
 
 > **For contributors:** `src/main.js` runs the whole flow as an ordered list of small steps, so adding a new behavior usually means adding one more step rather than editing existing logic.
