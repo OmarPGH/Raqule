@@ -120,4 +120,24 @@ describe('prepareDiff', () => {
 
 		assert.equal(files['data.dat'].content, '[Binary file skipped]');
 	});
+
+	for (const mode of ['full', 'short', 'lines']) {
+		it(`shows a placeholder for an untracked binary file with an unlisted extension in the ${mode} mode`, async () => {
+			repoDir = await createTempRepo({ 'a.js': 'one' });
+			writeFiles(repoDir, { 'file.dat': Buffer.from([0, 1, 255, 10]) });
+
+			const files = await gatherDiff(mode);
+
+			assert.equal(files['file.dat'].content, '[Binary file skipped]');
+		});
+	}
+
+	it('keeps the lines of an untracked text file with an unlisted extension in the lines mode', async () => {
+		repoDir = await createTempRepo({ 'a.js': 'one' });
+		writeFiles(repoDir, { 'notes.dat': 'plain text\n' });
+
+		const files = await gatherDiff('lines');
+
+		assert.equal(files['notes.dat'].content, '+plain text');
+	});
 });

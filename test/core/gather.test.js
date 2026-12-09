@@ -96,6 +96,9 @@ describe('gather', () => {
 			['logo.png', 'png'],
 			['PHOTO.JPG', 'JPG'],
 			['archive.zip', 'zip'],
+			['report.docx', 'docx'],
+			['data.sqlite', 'sqlite'],
+			['clip.mkv', 'mkv'],
 		]) {
 			it(`replaces the content of ${fileName} with a placeholder and keeps its extension`, async () => {
 				const result = await gatherFrom({ [fileName]: 'readable text that must not be read' });
@@ -104,6 +107,21 @@ describe('gather', () => {
 				assert.equal(result[fileName].extension, extension);
 			});
 		}
+
+		it('replaces the content of a file with an unlisted extension that contains a NUL byte', async () => {
+			const result = await gatherFrom({ 'file.dat': Buffer.from([0, 1, 255, 10]) });
+
+			assert.equal(result['file.dat'].content, BINARY_PLACEHOLDER);
+			assert.equal(result['file.dat'].isBinary, true);
+			assert.equal(result['file.dat'].extension, 'dat');
+		});
+
+		it('keeps the content of a text file with an unlisted extension', async () => {
+			const result = await gatherFrom({ 'notes.dat': 'plain text' });
+
+			assert.equal(result['notes.dat'].content, 'plain text');
+			assert.equal(result['notes.dat'].isBinary, undefined);
+		});
 	});
 
 	describe('ignoring', () => {
