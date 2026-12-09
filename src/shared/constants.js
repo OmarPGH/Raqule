@@ -13,3 +13,4 @@ export const diffContextLines = 3;
 export const treeSymbols = { middle: "├── ", last: "└── ", pipe: "│   ", space: "    " };
 export const sectionEnd = `${"-".repeat(5)}~END~${"-".repeat(5)}\n\n`;
 export const binaryPlaceholder = "[Binary file skipped]";
+export const binarySampleBytes = 8000;

@@ -1,0 +1,17 @@
+export const binaryExtensions = new Set([
+	'png', 'jpg', 'jpeg', 'gif', 'webp', 'ico', 'bmp', 'svg',
+	'pdf', 'zip', 'gz', 'tar', 'rar', '7z',
+	'woff', 'woff2', 'ttf', 'eot',
+	'mp3', 'mp4', 'mov', 'avi', 'wav',
+	'exe', 'dll', 'so', 'bin', 'class', 'wasm',
+	'avif', 'heic', 'heif', 'tif', 'tiff', 'psd', 'jp2', 'jxl', 'tga', 'dds', 'exr', 'icns', 'cur', 'apng', 'raw', 'cr2', 'nef', 'arw', 'dng', 'xcf',
+	'mkv', 'webm', 'flv', 'wmv', 'm4v', 'mpg', 'mpeg', '3gp', 'ogv', 'vob',
+	'flac', 'ogg', 'oga', 'aac', 'm4a', 'wma', 'aiff', 'aif', 'opus', 'mid', 'midi', 'amr',
+	'otf', 'ttc',
+	'bz2', 'xz', 'lz', 'lzma', 'lz4', 'zst', 'tgz', 'tbz2', 'txz', 'cab', 'iso', 'dmg', 'img', 'jar', 'war', 'ear', 'apk', 'aab', 'ipa', 'deb', 'rpm', 'msi', 'whl', 'egg', 'nupkg', 'vsix', 'crx', 'xpi',
+	'o', 'a', 'lib', 'dylib', 'pdb', 'pyc', 'pyo', 'pyd', 'node', 'rlib', 'beam', 'ko', 'dex', 'sys', 'ocx', 'drv',
+	'doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx', 'odt', 'ods', 'odp', 'epub', 'mobi', 'azw', 'azw3', 'djvu', 'pages', 'numbers', 'key',
+	'sqlite', 'sqlite3', 'db', 'mdb', 'accdb', 'dbf', 'mdf', 'ndf',
+	'parquet', 'avro', 'orc', 'npy', 'npz', 'pkl', 'pickle', 'h5', 'hdf5', 'onnx', 'pt', 'pth', 'pb', 'tflite', 'safetensors', 'ckpt', 'mlmodel',
+	'glb', 'blend', 'swf', 'swp', 'swo', 'lockb', 'mo', 'pak', 'p12', 'pfx', 'jks', 'keystore', 'der',
+]);

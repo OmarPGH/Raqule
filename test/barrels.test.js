@@ -6,10 +6,10 @@ describe('index.js barrels', () => {
 		['config', ['config']],
 		['core', ['gather', 'generateTree']],
 		['diff', ['buildChangesTree', 'getChangedFiles', 'getGatherableChanges', 'prepareDiff']],
-		['helpers', ['specialFileHandler']],
+		['helpers', ['readTextFile', 'specialFileHandler']],
 		['ignore', ['IgnoreResolver', 'defaultIgnoreList', 'flatDefaultIgnoreList']],
 		['input', ['buildAskAbout', 'readFlags']],
-		['shared', ['binaryPlaceholder', 'configFileName', 'configurationDefault', 'diffContextLines', 'diffModeDefault', 'diffModes', 'fileStatus', 'gitStatusLetters', 'outputFileName', 'sectionEnd', 'treeSymbols']],
+		['shared', ['binaryExtensions', 'binaryPlaceholder','binarySampleBytes', 'configFileName', 'configurationDefault', 'diffContextLines', 'diffModeDefault', 'diffModes', 'fileStatus', 'gitStatusLetters', 'outputFileName', 'sectionEnd', 'treeSymbols']],
 		['utils', ['clipboardWrite', 'countTokens', 'formatFiles', 'formatFinal', 'formatSummary', 'formatTree']],
 		['validation', ['validateDirectory']],
 	]) {

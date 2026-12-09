@@ -1,16 +1,9 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { specialFileHandler } from '../helpers/index.js';
+import { readTextFile, specialFileHandler } from '../helpers/index.js';
 import { IgnoreResolver } from '../ignore/index.js';
+import { binaryExtensions } from '../shared/binaryExtensions.js';
 import { binaryPlaceholder } from '../shared/constants.js';
-
-const BINARY_EXTENSIONS = new Set([
-	'png', 'jpg', 'jpeg', 'gif', 'webp', 'ico', 'bmp', 'svg',
-	'pdf', 'zip', 'gz', 'tar', 'rar', '7z',
-	'woff', 'woff2', 'ttf', 'eot',
-	'mp3', 'mp4', 'mov', 'avi', 'wav',
-	'exe', 'dll', 'so', 'bin', 'class', 'wasm',
-]);
 
 async function gather(dirPath, flags, configuration, rootDirPath = dirPath, onlyPaths) {
 	async function gatherProcess(dirPath, currentDepth = 1) {
@@ -39,7 +32,9 @@ async function gather(dirPath, flags, configuration, rootDirPath = dirPath, only
 
 			const extension = path.extname(itemName).slice(1);
 
-			if (BINARY_EXTENSIONS.has(extension.toLowerCase())) {
+			let itemContent = binaryExtensions.has(extension.toLowerCase()) ? null : await readTextFile(itemPath);
+
+			if (itemContent === null) {
 				result[itemName] = {
 					isFolder: false,
 					path: itemPath,
@@ -50,8 +45,6 @@ async function gather(dirPath, flags, configuration, rootDirPath = dirPath, only
 				};
 				continue;
 			}
-
-			let itemContent = await fs.promises.readFile(itemPath, 'utf8');
 
 			const specialHandler = specialFileHandler(itemName);
 			if (specialHandler) {
