@@ -12,6 +12,7 @@ export async function validateConfig(configuration, dirPath) {
 
 	const configSchema = z.object({
 		ignore: z.array(z.string()),
+		defaultOptions: z.object(),
 	})
 	const result = configSchema.safeParse(configuration);
 

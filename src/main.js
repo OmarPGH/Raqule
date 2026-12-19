@@ -3,18 +3,23 @@ import path from 'node:path';
 import { clipboardWrite, countTokens, formatTree, formatFiles, formatFinal } from './utils/index.js';
 import { readFlags, buildAskAbout } from './input/index.js';
 import { gather, generateTree } from './core/index.js';
-import { validateDirectory } from './validation/index.js';
+import { validateDirectory, validateFlags } from './validation/index.js';
 import { outputFileName } from './shared/index.js';
 import { prepareDiff } from './diff/index.js';
 import { config } from './config/index.js';
 
 async function main() {
-	const flags = readFlags();
+	let flags = validateFlags(readFlags());
+	let askAbout = buildAskAbout(flags);
+	const updateAskAbout = () => askAbout = buildAskAbout(flags);
+	const dirPath = await validateDirectory(path.resolve(await askAbout.dirPath()));
+	const configuration = await config(dirPath, askAbout.addConfigFile);
+	
+	flags = validateFlags({ ...flags, ...configuration.defaultOptions });
+	updateAskAbout();
+	
 	const save = !flags.skipSave;
 	if (save && flags.output) await validateDirectory(flags.output);
-	const askAbout = buildAskAbout(flags);
-	const dirPath = await validateDirectory(path.resolve(await askAbout.dirPath()));
-	const configuration = await config(dirPath, askAbout);
 	const diff = flags.diff ? await prepareDiff(dirPath, flags, configuration, askAbout) : undefined;
 
 	if (diff === null) {

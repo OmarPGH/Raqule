@@ -1,1 +1,6 @@
 ignore = []
+
+[defaultOptions]
+skipSave = true
+copy = true
+nonInteractive = true
