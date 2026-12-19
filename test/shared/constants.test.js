@@ -21,7 +21,7 @@ describe('shared constants', () => {
 		assert.notEqual(outputFileName, configFileName);
 	});
 
-	it('starts the default configuration with an empty ignore list', () => {
-		assert.deepEqual(configurationDefault, { ignore: [] });
+	it('starts the default configuration with an empty ignore list and no default options', () => {
+		assert.deepEqual(configurationDefault, { ignore: [], defaultOptions: {} });
 	});
 });

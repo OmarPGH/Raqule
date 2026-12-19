@@ -98,7 +98,7 @@ describe('non-interactive CLI flags', () => {
 
 		it('does not overwrite an existing config file when -C/--create-config is passed', () => {
 			const configPath = path.join(projectDir, configFileName);
-			const originalConfig = 'ignore = ["custom-folder"]\n';
+			const originalConfig = 'ignore = ["custom-folder"]\n\n[defaultOptions]\n';
 			fs.writeFileSync(configPath, originalConfig);
 
 			const result = run(['-n', '-C']);

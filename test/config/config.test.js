@@ -26,18 +26,18 @@ describe('config', () => {
 
 	describe('when the project has a config file', () => {
 		it('returns the content of the config file', async () => {
-			projectDir = createTempProject({ [configFileName]: 'ignore = ["dist"]\n' });
+			projectDir = createTempProject({ [configFileName]: 'ignore = ["dist"]\n\n[defaultOptions]\nprint = true\n' });
 
-			const result = await config(projectDir, buildAskAbout(false));
+			const result = await config(projectDir, buildAskAbout(false).addConfigFile);
 
-			assert.deepEqual({ ...result }, { ignore: ['dist'] });
+			assert.deepEqual(JSON.parse(JSON.stringify(result)), { ignore: ['dist'], defaultOptions: { print: true } });
 		});
 
 		it('does not ask about creating a config file', async () => {
-			projectDir = createTempProject({ [configFileName]: 'ignore = []\n' });
+			projectDir = createTempProject({ [configFileName]: 'ignore = []\n\n[defaultOptions]\n' });
 			const askAbout = buildAskAbout(true);
 
-			await config(projectDir, askAbout);
+			await config(projectDir, askAbout.addConfigFile);
 
 			assert.deepEqual(askAbout.calls, []);
 		});
@@ -45,13 +45,13 @@ describe('config', () => {
 		it('throws a syntax error when the config file is not valid TOML', async () => {
 			projectDir = createTempProject({ [configFileName]: 'ignore = [unclosed' });
 
-			await assert.rejects(config(projectDir, buildAskAbout(false)), /Syntax Error/);
+			await assert.rejects(config(projectDir, buildAskAbout(false).addConfigFile), /Syntax Error/);
 		});
 
 		it('throws a config error when the content does not match the schema', async () => {
 			projectDir = createTempProject({ [configFileName]: 'ignore = "dist"\n' });
 
-			await assert.rejects(config(projectDir, buildAskAbout(false)), /Config error at:/);
+			await assert.rejects(config(projectDir, buildAskAbout(false).addConfigFile), /Config error at:/);
 		});
 	});
 
@@ -60,7 +60,7 @@ describe('config', () => {
 			projectDir = createTempProject({ 'index.js': 'let x = 1;' });
 			const askAbout = buildAskAbout(false);
 
-			await config(projectDir, askAbout);
+			await config(projectDir, askAbout.addConfigFile);
 
 			assert.deepEqual(askAbout.calls, ['addConfigFile']);
 		});
@@ -68,7 +68,7 @@ describe('config', () => {
 		it('returns the default configuration when the answer is no', async () => {
 			projectDir = createTempProject({ 'index.js': 'let x = 1;' });
 
-			const result = await config(projectDir, buildAskAbout(false));
+			const result = await config(projectDir, buildAskAbout(false).addConfigFile);
 
 			assert.deepEqual(result, configurationDefault);
 		});
@@ -76,7 +76,7 @@ describe('config', () => {
 		it('does not create a config file when the answer is no', async () => {
 			projectDir = createTempProject({ 'index.js': 'let x = 1;' });
 
-			await config(projectDir, buildAskAbout(false));
+			await config(projectDir, buildAskAbout(false).addConfigFile);
 
 			assert.equal(fs.existsSync(path.join(projectDir, configFileName)), false);
 		});
@@ -84,15 +84,15 @@ describe('config', () => {
 		it('creates a config file with the default configuration when the answer is yes', async () => {
 			projectDir = createTempProject({ 'index.js': 'let x = 1;' });
 
-			await config(projectDir, buildAskAbout(true));
+			await config(projectDir, buildAskAbout(true).addConfigFile);
 
-			assert.equal(fs.readFileSync(path.join(projectDir, configFileName), 'utf8'), 'ignore = []\n');
+			assert.equal(fs.readFileSync(path.join(projectDir, configFileName), 'utf8'), 'ignore = []\n\n[defaultOptions]\n');
 		});
 
 		it('returns the default configuration when the answer is yes', async () => {
 			projectDir = createTempProject({ 'index.js': 'let x = 1;' });
 
-			const result = await config(projectDir, buildAskAbout(true));
+			const result = await config(projectDir, buildAskAbout(true).addConfigFile);
 
 			assert.deepEqual(result, configurationDefault);
 		});

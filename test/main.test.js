@@ -143,7 +143,7 @@ describe('main', () => {
 	});
 
 	describe('using the config file', () => {
-		const withIgnoreList = useCliRun(['-D', '-s', '-p'], { ...sampleFiles, [configFileName]: 'ignore = ["README.md"]\n' });
+		const withIgnoreList = useCliRun(['-D', '-s', '-p'], { ...sampleFiles, [configFileName]: 'ignore = ["README.md"]\n\n[defaultOptions]\n' });
 		const withBrokenToml = useCliRun(['-D'], { ...sampleFiles, [configFileName]: 'ignore = [unclosed' });
 		const withWrongSchema = useCliRun(['-D'], { ...sampleFiles, [configFileName]: 'ignore = "README.md"\n' });
 
@@ -161,6 +161,49 @@ describe('main', () => {
 		it('fails with a config error when the config file does not match the schema', () => {
 			assert.equal(withWrongSchema.status, 1);
 			assert.match(withWrongSchema.stderr, /Config error at:/);
+		});
+	});
+
+	describe('using defaultOptions from the config file', () => {
+		const configWith = (options) => ({ ...sampleFiles, [configFileName]: `ignore = []\n\n[defaultOptions]\n${options}` });
+		const withPrintAndSkipSave = useCliRun(['-n'], configWith('print = true\nskipSave = true\n'));
+		const withDepthNumber = useCliRun(['-n', '-s', '-p'], configWith('depth = 1\n'));
+		const withDepthWord = useCliRun(['-n', '-s', '-p'], configWith('depth = "inf"\n'));
+		const overridingCliFlag = useCliRun(['-n', '-p'], configWith('print = false\n'));
+		const withInvalidMax = useCliRun(['-n', '-s', '-p'], configWith('max = 0\n'));
+		const conflictingWithCli = useCliRun(['-n', '-o', '.'], configWith('default = true\n'));
+
+		it('applies the options from the config file without any flag', () => {
+			assert.equal(withPrintAndSkipSave.status, 0);
+			assert.match(withPrintAndSkipSave.stdout, /src\/app\.js Content :/);
+			assert.equal(fs.existsSync(outputFileIn(withPrintAndSkipSave.projectDir)), false);
+		});
+
+		it('limits the depth with a depth number from the config file', () => {
+			assert.equal(withDepthNumber.status, 0);
+			assert.match(withDepthNumber.stdout, /README\.md Content :/);
+			assert.doesNotMatch(withDepthNumber.stdout, /src\/app\.js Content :/);
+		});
+
+		it('accepts the no-limit depth words from the config file', () => {
+			assert.equal(withDepthWord.status, 0);
+			assert.match(withDepthWord.stdout, /src\/app\.js Content :/);
+		});
+
+		it('lets the config file override a flag passed on the command line', () => {
+			assert.equal(overridingCliFlag.status, 0);
+			assert.doesNotMatch(overridingCliFlag.stdout, /Content :/);
+			assert.ok(fs.existsSync(outputFileIn(overridingCliFlag.projectDir)));
+		});
+
+		it('rejects an invalid value that comes from the config file', () => {
+			assert.equal(withInvalidMax.status, 1);
+			assert.match(withInvalidMax.stderr, /Max must be a whole number of 1 or greater/);
+		});
+
+		it('rejects a config file option that conflicts with a flag from the command line', () => {
+			assert.equal(conflictingWithCli.status, 1);
+			assert.match(conflictingWithCli.stderr, /-D\/--default cannot be used with -o\/--output/);
 		});
 	});
 

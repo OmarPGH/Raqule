@@ -391,6 +391,8 @@ Say yes (or pass `-C`/`--create-config` to skip the question), and it creates on
 
 ```toml
 ignore = []
+
+[defaultOptions]
 ```
 
 This file lets you persist your own ignore patterns for that specific project, so you don't have to retype `-e` flags every single run. Just add names or glob patterns to the `ignore` array:
@@ -403,7 +405,24 @@ With the config above, every `rql` run in that project will automatically skip t
 
 You can still combine it with CLI flags: the config file's ignore list, the default list, and your `-e` flags all merge together, and `-i` can still remove any of them — see [Filtering Files & Folders](#️-filtering-files--folders) above.
 
-> **Note:** If the config file is not valid TOML, or if `ignore` is not a list of strings, Raqule shows an error and stops. Fix the file (or delete it) and run Raqule again.
+### Default options
+
+The `[defaultOptions]` table sets flags for every run in that project, so you don't have to retype them. Each key is the long flag name in camelCase (`--skip-save` becomes `skipSave`, `--non-interactive` becomes `nonInteractive`):
+
+```toml
+ignore = []
+
+[defaultOptions]
+print = true
+skipSave = true
+depth = 3
+```
+
+With the config above, `rql` prints the result and doesn't save the output file, with folders limited to 3 levels deep.
+
+The values follow the same rules as the flags: `depth` accepts a whole number or `"infinity"`/`"inf"`/`"max"`, `max` must be a whole number of 1 or greater, and conflicting options (like `skipSave` without `print` or `copy`) are rejected. The options are checked again after they are merged with the flags you pass in the terminal. A value in `[defaultOptions]` takes priority over the same flag passed in the terminal.
+
+> **Note:** If the config file is not valid TOML, if `ignore` is not a list of strings, or if `[defaultOptions]` is missing or is not a table, Raqule shows an error and stops. Fix the file (or delete it) and run Raqule again. Config files created before `[defaultOptions]` existed need an empty `[defaultOptions]` line added.
 
 > **Tip:** Commit `raqule-config.toml` to your repo so teammates get the same ignore rules automatically.
 
@@ -510,7 +529,12 @@ Raqule
 │   │   └── tokens.js
 │   └── validation/
 │       ├── directory.js
-│       └── index.js
+│       ├── flagRules.js
+│       ├── flags.js
+│       ├── index.js
+│       ├── isSet.js
+│       ├── parseFlagValues.js
+│       └── warnAboutFlags.js
 └── test/
     ├── barrels.test.js
     ├── bin/
@@ -551,7 +575,9 @@ Raqule
     │   ├── format.test.js
     │   └── tokens.test.js
     └── validation/
-        └── directory.test.js
+        ├── directory.test.js
+        ├── flags.test.js
+        └── warnAboutFlags.test.js
 ```
 
 - **`config/`** — reads, checks, and writes `raqule-config.toml`.
@@ -559,7 +585,7 @@ Raqule
 - **`diff/`** — finds the files changed since the last commit (through Git) and shapes the output of diff mode.
 - **`ignore/`** — the default ignore list and the logic that decides what to skip.
 - **`input/`** — CLI flags and interactive prompts.
-- **`validation/`** — input checks, like the directory path.
+- **`validation/`** — input checks, like the directory path and the flag rules.
 - **`utils/`** — standalone features (clipboard, tokens, output formatting).
 - **`helpers/`** — small secondary modules, not a feature on their own.
 - **`shared/`** — cross-cutting values everyone uses but nobody **"owns"** (constants and the list of binary extensions).
