@@ -3,11 +3,11 @@ import { validateConfig } from './validation.js';
 import { writeConfig } from './io.js';
 import { readConfig } from './io.js';
 
-export async function config(dirPath, askAbout) {
+export async function config(dirPath, askAboutConfig) {
 	let configuration = await readConfig(dirPath);
 	if (!configuration) {
 		configuration = configurationDefault;
-		if (await askAbout.addConfigFile()) {
+		if (await askAboutConfig()) {
 			await writeConfig(dirPath, configurationDefault);
 		}
 	}
