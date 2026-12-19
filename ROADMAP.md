@@ -3,7 +3,7 @@
 A glimpse of ongoing work and planned features.
 
 ## 🎯 Next Release
-- [x] Add a diff mode to only gather files changed since the last git commit instead of regenerating the full context every time.
+- Not Planned Yet.
 ---
 
 ## 💡 Future Ideas & Backlog
