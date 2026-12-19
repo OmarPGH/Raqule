@@ -479,7 +479,6 @@ Raqule
 ├── node_modules/
 ├── package-lock.json
 ├── package.json
-├── raqule-config.toml
 ├── src/
 │   ├── config/
 │   │   ├── config.js
