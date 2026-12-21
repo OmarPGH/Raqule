@@ -2,7 +2,7 @@ import { describe, it, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { runCli } from '../support/runCli.js';
+import { runMain } from '../support/runMain.js';
 import { removeTempProject } from '../support/tempProject.js';
 import { createTempRepo, writeFiles } from '../support/tempRepo.js';
 
@@ -15,25 +15,25 @@ describe('rql --diff', () => {
 
 	after(() => removeTempProject(repoDir));
 
-	it('says there are no changes and writes no output file in a clean repository', () => {
-		const run = runCli(['--diff', '-n'], repoDir);
+	it('says there are no changes and writes no output file in a clean repository', async () => {
+		const run = await runMain(['--diff', '-n'], repoDir);
 
 		assert.match(run.stdout, /No changes since the last commit/);
 		assert.equal(fs.existsSync(path.join(repoDir, 'raqule-output.md')), false);
 	});
 
-	it('prints the summary and only the changed files', () => {
+	it('prints the summary and only the changed files', async () => {
 		writeFiles(repoDir, { 'a.js': 'two' });
 
-		const run = runCli(['--df', 'short', '-n', '-p', '-s'], repoDir);
+		const run = await runMain(['--df', 'short', '-n', '-p', '-s'], repoDir);
 
 		assert.match(run.stdout, /- modified: a\.js/);
 		assert.match(run.stdout, /a\.js \(modified\) Content :/);
 		assert.doesNotMatch(run.stdout, /same\.js/);
 	});
 
-	it('rejects an unknown mode and lists the allowed ones', () => {
-		const run = runCli(['--diff', 'banana', '-n'], repoDir);
+	it('rejects an unknown mode and lists the allowed ones', async () => {
+		const run = await runMain(['--diff', 'banana', '-n'], repoDir);
 
 		assert.equal(run.status, 1);
 		assert.match(run.stderr, /Allowed choices are full, short, lines/);
@@ -50,8 +50,8 @@ describe('rql --diff', () => {
 		after(() => removeTempProject(treeRepoDir));
 
 		for (const mode of ['full', 'short', 'lines']) {
-			it(`empties the excluded folder in the tree in ${mode} mode`, () => {
-				const run = runCli(['--df', mode, '-n', '-p', '-s', '--tree-exclude', 'lib/interactive/**'], treeRepoDir);
+			it(`empties the excluded folder in the tree in ${mode} mode`, async () => {
+				const run = await runMain(['--df', mode, '-n', '-p', '-s', '--tree-exclude', 'lib/interactive/**'], treeRepoDir);
 				const tree = run.stdout.match(/Project Tree:\s*```\n([\s\S]*?)```/)[1];
 
 				assert.match(tree, /interactive\//);
@@ -59,8 +59,8 @@ describe('rql --diff', () => {
 				assert.equal(tree.match(/index\.ts/g)?.length ?? 0, 1);
 			});
 
-			it(`still shows the excluded files in the content section in ${mode} mode`, () => {
-				const run = runCli(['--df', mode, '-n', '-p', '-s', '--tree-exclude', 'lib/interactive/**'], treeRepoDir);
+			it(`still shows the excluded files in the content section in ${mode} mode`, async () => {
+				const run = await runMain(['--df', mode, '-n', '-p', '-s', '--tree-exclude', 'lib/interactive/**'], treeRepoDir);
 
 				assert.match(run.stdout, /lib\/interactive\/constants\.ts \(untracked\) Content :/);
 			});

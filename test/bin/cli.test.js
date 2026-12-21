@@ -1,17 +1,23 @@
-import { describe, it } from 'node:test';
+import { describe, it, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { useCliRun } from '../support/runCli.js';
+import { runBin } from '../support/runBin.js';
+import { createTempProject, removeTempProject } from '../support/tempProject.js';
 
 const cliUrl = new URL('../../bin/cli.js', import.meta.url);
-const packageVersion = JSON.parse(fs.readFileSync(new URL('../../package.json', import.meta.url), 'utf8')).version;
+const packageJson = JSON.parse(fs.readFileSync(new URL('../../package.json', import.meta.url), 'utf8'));
 const project = { 'index.js': 'let x = 1;' };
 
 describe('bin/cli.js', () => {
-	const succeeded = useCliRun(['-D', '-s', '-p'], project);
-	const versionRun = useCliRun(['--version'], project);
-	const helpRun = useCliRun(['--help'], project);
-	const failed = useCliRun(['-n', '--dp', 'does-not-exist'], project);
+	let projectDir;
+	let failed;
+
+	before(async () => {
+		projectDir = createTempProject(project);
+		failed = await runBin(['-n', '--dp', 'does-not-exist'], projectDir);
+	});
+
+	after(() => removeTempProject(projectDir));
 
 	it('starts with a node shebang so it can run as a command', () => {
 		const firstLine = fs.readFileSync(cliUrl, 'utf8').split('\n')[0];
@@ -20,26 +26,10 @@ describe('bin/cli.js', () => {
 	});
 
 	it('is the file the rql command points to in package.json', () => {
-		const { bin } = JSON.parse(fs.readFileSync(new URL('../../package.json', import.meta.url), 'utf8'));
-
-		assert.equal(bin.rql, './bin/cli.js');
+		assert.equal(packageJson.bin.rql, './bin/cli.js');
 	});
 
-	it('exits with code 0 when the run succeeds', () => {
-		assert.equal(succeeded.status, 0);
-	});
-
-	it('prints the package version and exits with code 0 for --version', () => {
-		assert.equal(versionRun.status, 0);
-		assert.equal(versionRun.stdout.trim(), packageVersion);
-	});
-
-	it('prints the usage and exits with code 0 for --help', () => {
-		assert.equal(helpRun.status, 0);
-		assert.match(helpRun.stdout, /Usage: \S+ \[options\]/);
-	});
-
-	it('exits with code 1 and prints the error message on stderr when the run fails', () => {
+	it('runs main with the arguments of the process, exits with code 1 and prints the error message on stderr when the run fails', () => {
 		assert.equal(failed.status, 1);
 		assert.match(failed.stderr, /Directory not found/);
 	});

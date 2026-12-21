@@ -1,81 +1,44 @@
-import { describe, it, before } from 'node:test';
+import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { runNode } from '../support/runCli.js';
-import { flagLabel } from '../../src/input/flags.js';
-
-const flagsModuleUrl = new URL('../../src/input/flags.js', import.meta.url).href;
-
-// readFlags uses commander's shared program, so each case needs a fresh process.
-// The placeholder fills the script slot commander skips when reading argv.
-const runnerScript = `
-import { readFlags } from ${JSON.stringify(flagsModuleUrl)};
-process.argv.splice(1, 0, 'rql');
-console.log(JSON.stringify(readFlags(), (key, value) => (value === Infinity ? 'Infinity' : value)));
-`;
-
-function runReadFlags(args) {
-	return runNode(['--input-type=module', '-e', runnerScript, '--', ...args]);
-}
-
-function useFlagsRun(args) {
-	const run = {};
-
-	before(() => Object.assign(run, runReadFlags(args)));
-
-	return run;
-}
-
-function flagsOf(run) {
-	assert.equal(run.status, 0, run.stderr);
-
-	return JSON.parse(run.stdout);
-}
+import { readFlags, flagLabel } from '../../src/input/flags.js';
+import { captureProcess } from '../support/captureProcess.js';
 
 function flagsFrom(args) {
-	return flagsOf(runReadFlags(args));
+	return readFlags(['node', 'rql', ...args]);
 }
 
 describe('readFlags', () => {
-	const booleanFlags = [
-		['-a', '--all', 'all'],
-		['-c', '--copy', 'copy'],
-		['-C', '--create-config', 'createConfig'],
-		['-p', '--print', 'print'],
-		['-t', '--tree', 'tree'],
-		['-T', '--tokens', 'tokens'],
-		['-n', '--non-interactive', 'nonInteractive'],
-	];
-	// Run `bit` passes the flags whose position (1 to 7) has that binary digit set, so every flag
-	// appears in a different combination of the 3 runs and a flag wired to the wrong property shows.
-	const booleanRuns = [0, 1, 2].map((bit) => booleanFlags.filter((_, index) => ((index + 1) >> bit) & 1));
-	const shortBooleanRuns = booleanRuns.map((flagsInRun) => useFlagsRun(flagsInRun.map(([shortFlag]) => shortFlag)));
-	const longBooleanRuns = booleanRuns.map((flagsInRun) => useFlagsRun(flagsInRun.map(([, longFlag]) => longFlag)));
-
 	describe('defaults', () => {
 		it('sets only an unlimited depth when no flag is passed', () => {
-			assert.deepEqual(flagsFrom([]), { depth: 'Infinity' });
+			assert.deepEqual(flagsFrom([]), { depth: Infinity });
+		});
+
+		it('does not carry flags over from a previous call', () => {
+			flagsFrom(['-p', '-d', '2', '-e', 'src']);
+
+			assert.deepEqual(flagsFrom([]), { depth: Infinity });
 		});
 	});
 
 	describe('boolean flags', () => {
-		const shortDefault = useFlagsRun(['-D']);
-		const longDefault = useFlagsRun(['--default']);
+		const booleanFlags = [
+			['-a', '--all', 'all'],
+			['-c', '--copy', 'copy'],
+			['-C', '--create-config', 'createConfig'],
+			['-D', '--default', 'default'],
+			['-n', '--non-interactive', 'nonInteractive'],
+			['-p', '--print', 'print'],
+			['-s', '--skip-save', 'skipSave'],
+			['-t', '--tree', 'tree'],
+			['-T', '--tokens', 'tokens'],
+		];
 
 		for (const [shortFlag, longFlag, key] of booleanFlags) {
-			it(`sets ${key} to true only when ${shortFlag} or ${longFlag} is passed`, () => {
-				booleanRuns.forEach((flagsInRun, index) => {
-					const expected = flagsInRun.some(([, , runKey]) => runKey === key) || undefined;
-
-					assert.equal(flagsOf(shortBooleanRuns[index])[key], expected);
-					assert.equal(flagsOf(longBooleanRuns[index])[key], expected);
-				});
+			it(`sets only ${key} to true for ${shortFlag} and for ${longFlag}`, () => {
+				assert.deepEqual(flagsFrom([shortFlag]), { depth: Infinity, [key]: true });
+				assert.deepEqual(flagsFrom([longFlag]), { depth: Infinity, [key]: true });
 			});
 		}
-
-		it('sets only default to true for -D and --default', () => {
-			assert.deepEqual(flagsOf(shortDefault), { depth: 'Infinity', default: true });
-			assert.deepEqual(flagsOf(longDefault), { depth: 'Infinity', default: true });
-		});
 	});
 
 	describe('depth and max', () => {
@@ -103,25 +66,37 @@ describe('readFlags', () => {
 			['--ti', 'treeInclude'],
 		];
 		const patternsOf = (key) => [`${key}1`, `${key}2`, `${key}3`];
-		const valueFlags = useFlagsRun([
+		const valueFlags = flagsFrom([
 			'--dp', './project',
 			'-o', './out',
 			...patternFlags.flatMap(([flagName, key]) => [flagName, ...patternsOf(key)]),
 		]);
 
 		it('reads the directory path from --dp', () => {
-			assert.equal(flagsOf(valueFlags).directoryPath, './project');
+			assert.equal(valueFlags.directoryPath, './project');
 		});
 
 		it('reads the output folder from -o', () => {
-			assert.equal(flagsOf(valueFlags).output, './out');
+			assert.equal(valueFlags.output, './out');
 		});
 
 		for (const [flagName, key] of patternFlags) {
 			it(`collects several patterns after ${flagName} into ${key}`, () => {
-				assert.deepEqual(flagsOf(valueFlags)[key], patternsOf(key));
+				assert.deepEqual(valueFlags[key], patternsOf(key));
 			});
 		}
+	});
+
+	describe('diff flag', () => {
+		it('sets diff to true when --diff or --df is passed without a mode', () => {
+			assert.equal(flagsFrom(['--diff']).diff, true);
+			assert.equal(flagsFrom(['--df']).diff, true);
+		});
+
+		it('keeps the mode typed after --diff or --df', () => {
+			assert.equal(flagsFrom(['--diff', 'short']).diff, 'short');
+			assert.equal(flagsFrom(['--df', 'lines']).diff, 'lines');
+		});
 	});
 
 	describe('conflicting flags', () => {
@@ -136,25 +111,16 @@ describe('readFlags', () => {
 	});
 
 	describe('output and unknown flags', () => {
-		it('keeps both -n and -D without printing a warning', () => {
-			const result = runReadFlags(['-n', '-D']);
+		it('keeps both -n and -D without printing a warning', async () => {
+			const result = await captureProcess(() => flagsFrom(['-n', '-D']));
 
 			assert.equal(result.status, 0);
 			assert.equal(result.stderr, '');
-			assert.deepEqual(
-				[JSON.parse(result.stdout).nonInteractive, JSON.parse(result.stdout).default],
-				[true, true],
-			);
+			assert.deepEqual([result.value.nonInteractive, result.value.default], [true, true]);
 		});
 
-		it('prints nothing to stderr for valid boolean flags', () => {
-			for (const run of [...shortBooleanRuns, ...longBooleanRuns]) {
-				assert.equal(run.stderr, '');
-			}
-		});
-
-		it('rejects an unknown flag', () => {
-			const result = runReadFlags(['--not-a-real-flag']);
+		it('rejects an unknown flag', async () => {
+			const result = await captureProcess(() => flagsFrom(['--not-a-real-flag']));
 
 			assert.equal(result.status, 1);
 			assert.match(result.stderr, /unknown option/);
