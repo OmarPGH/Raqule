@@ -551,6 +551,11 @@ Raqule
     │   ├── diffCli.test.js
     │   ├── getChangedFiles.test.js
     │   ├── getGatherableChanges.test.js
+    │   ├── git/
+    │   │   ├── getFileLines.test.js
+    │   │   ├── getTrackedChanges.test.js
+    │   │   ├── getUntrackedFiles.test.js
+    │   │   └── openRepository.test.js
     │   └── prepareDiff.test.js
     ├── helpers/
     │   ├── readTextFile.test.js
@@ -567,7 +572,10 @@ Raqule
     ├── shared/
     │   └── constants.test.js
     ├── support/
-    │   ├── runCli.js
+    │   ├── captureProcess.js
+    │   ├── constants.js
+    │   ├── runBin.js
+    │   ├── runMain.js
     │   ├── tempProject.js
     │   └── tempRepo.js
     ├── utils/
@@ -588,7 +596,7 @@ Raqule
 - **`utils/`** — standalone features (clipboard, tokens, output formatting).
 - **`helpers/`** — small secondary modules, not a feature on their own.
 - **`shared/`** — cross-cutting values everyone uses but nobody **"owns"** (constants and the list of binary extensions).
-- **`test/`** — tests, in the same layout as `src/`. `test/support/` has helpers used by the tests (running the CLI, making temporary projects).
+- **`test/`** — tests, in the same layout as `src/`. `test/support/` has helpers used by the tests (running `main` in the same process and capturing its output, making temporary projects and Git repositories).
 
 > **For contributors:** `src/main.js` runs the whole flow as an ordered list of small steps, so adding a new behavior usually means adding one more step rather than editing existing logic.
 

@@ -32,8 +32,8 @@ function flagLabel(key) {
     return [option.short, option.long].filter(Boolean).join('/');
 }
 
-function readFlags() {
-    program.parse(process.argv);
+function readFlags(argv) {
+    program.parse(argv);
 
     return program.opts();
 }

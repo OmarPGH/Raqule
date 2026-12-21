@@ -1,10 +1,13 @@
-import { describe, it, afterEach } from 'node:test';
+import { describe, it, beforeEach, afterEach, mock } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
+import clipboard from 'clipboardy';
 import { outputFileName, configFileName } from '../src/shared/constants.js';
 import { createTempProject, removeTempProject } from './support/tempProject.js';
-import { runCli, useCliRun } from './support/runCli.js';
+import { runMain, useMainRun } from './support/runMain.js';
+
+const packageInfo = JSON.parse(fs.readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
 
 const sampleFiles = {
 	'README.md': '# Sample',
@@ -13,9 +16,9 @@ const sampleFiles = {
 };
 
 describe('main', () => {
-	const printed = useCliRun(['-D', '-s', '-p'], sampleFiles);
-	const savedByDefault = useCliRun(['-D'], sampleFiles);
-	const treeOnly = useCliRun(['-D', '-p', '-t'], sampleFiles);
+	const printed = useMainRun(['-D', '-s', '-p'], sampleFiles);
+	const savedByDefault = useMainRun(['-D'], sampleFiles);
+	const treeOnly = useMainRun(['-D', '-p', '-t'], sampleFiles);
 
 	function outputFileIn(directory) {
 		return path.join(directory, outputFileName);
@@ -74,9 +77,9 @@ describe('main', () => {
 	});
 
 	describe('counting tokens', () => {
-		const counted = useCliRun(['-D', '-s', '-p', '-T'], sampleFiles);
-		const belowMax = useCliRun(['-D', '-s', '-p', '--max', '1000000'], sampleFiles);
-		const aboveMax = useCliRun(['-D', '--max', '1'], sampleFiles);
+		const counted = useMainRun(['-D', '-s', '-p', '-T'], sampleFiles);
+		const belowMax = useMainRun(['-D', '-s', '-p', '--max', '1000000'], sampleFiles);
+		const aboveMax = useMainRun(['-D', '--max', '1'], sampleFiles);
 
 		it('prints the estimated total tokens with -T', () => {
 			assert.equal(counted.status, 0);
@@ -103,11 +106,11 @@ describe('main', () => {
 			assert.equal(fs.existsSync(outputFileIn(aboveMax.projectDir)), false);
 		});
 
-		it('accepts a result whose token count equals --max exactly', () => {
+		it('accepts a result whose token count equals --max exactly', async () => {
 			const exactCount = estimatedTokensOf(counted);
 
-			const atLimit = runCli(['-D', '-s', '-p', '--max', String(exactCount)], counted.projectDir);
-			const belowLimit = runCli(['-D', '-s', '-p', '--max', String(exactCount - 1)], counted.projectDir);
+			const atLimit = await runMain(['-D', '-s', '-p', '--max', String(exactCount)], counted.projectDir);
+			const belowLimit = await runMain(['-D', '-s', '-p', '--max', String(exactCount - 1)], counted.projectDir);
 
 			assert.equal(atLimit.status, 0);
 			assert.equal(belowLimit.status, 1);
@@ -115,9 +118,9 @@ describe('main', () => {
 	});
 
 	describe('applying flags to the gathered project', () => {
-		const withAll = useCliRun(['-D', '-s', '-p', '-a'], sampleFiles);
-		const withExclude = useCliRun(['-D', '-s', '-p', '-e', 'README.md'], sampleFiles);
-		const withDepth = useCliRun(['-D', '-s', '-p', '-d', '1'], sampleFiles);
+		const withAll = useMainRun(['-D', '-s', '-p', '-a'], sampleFiles);
+		const withExclude = useMainRun(['-D', '-s', '-p', '-e', 'README.md'], sampleFiles);
+		const withDepth = useMainRun(['-D', '-s', '-p', '-d', '1'], sampleFiles);
 
 		it('skips the default ignore list entries such as node_modules in the contents', () => {
 			assert.match(printed.stdout, /src\/app\.js Content :/);
@@ -143,9 +146,9 @@ describe('main', () => {
 	});
 
 	describe('using the config file', () => {
-		const withIgnoreList = useCliRun(['-D', '-s', '-p'], { ...sampleFiles, [configFileName]: 'ignore = ["README.md"]\n\n[defaultOptions]\n' });
-		const withBrokenToml = useCliRun(['-D'], { ...sampleFiles, [configFileName]: 'ignore = [unclosed' });
-		const withWrongSchema = useCliRun(['-D'], { ...sampleFiles, [configFileName]: 'ignore = "README.md"\n' });
+		const withIgnoreList = useMainRun(['-D', '-s', '-p'], { ...sampleFiles, [configFileName]: 'ignore = ["README.md"]\n\n[defaultOptions]\n' });
+		const withBrokenToml = useMainRun(['-D'], { ...sampleFiles, [configFileName]: 'ignore = [unclosed' });
+		const withWrongSchema = useMainRun(['-D'], { ...sampleFiles, [configFileName]: 'ignore = "README.md"\n' });
 
 		it('leaves out the entries listed in the ignore list of the config file', () => {
 			assert.equal(withIgnoreList.status, 0);
@@ -166,12 +169,12 @@ describe('main', () => {
 
 	describe('using defaultOptions from the config file', () => {
 		const configWith = (options) => ({ ...sampleFiles, [configFileName]: `ignore = []\n\n[defaultOptions]\n${options}` });
-		const withPrintAndSkipSave = useCliRun(['-n'], configWith('print = true\nskipSave = true\n'));
-		const withDepthNumber = useCliRun(['-n', '-s', '-p'], configWith('depth = 1\n'));
-		const withDepthWord = useCliRun(['-n', '-s', '-p'], configWith('depth = "inf"\n'));
-		const overridingCliFlag = useCliRun(['-n', '-p'], configWith('print = false\n'));
-		const withInvalidMax = useCliRun(['-n', '-s', '-p'], configWith('max = 0\n'));
-		const conflictingWithCli = useCliRun(['-n', '-o', '.'], configWith('default = true\n'));
+		const withPrintAndSkipSave = useMainRun(['-n'], configWith('print = true\nskipSave = true\n'));
+		const withDepthNumber = useMainRun(['-n', '-s', '-p'], configWith('depth = 1\n'));
+		const withDepthWord = useMainRun(['-n', '-s', '-p'], configWith('depth = "inf"\n'));
+		const overridingCliFlag = useMainRun(['-n', '-p'], configWith('print = false\n'));
+		const withInvalidMax = useMainRun(['-n', '-s', '-p'], configWith('max = 0\n'));
+		const conflictingWithCli = useMainRun(['-n', '-o', '.'], configWith('default = true\n'));
 
 		it('applies the options from the config file without any flag', () => {
 			assert.equal(withPrintAndSkipSave.status, 0);
@@ -212,18 +215,18 @@ describe('main', () => {
 
 		afterEach(() => removeTempProject(projectDir));
 
-		it('gathers the --dp folder instead of the current one', () => {
+		it('gathers the --dp folder instead of the current one', async () => {
 			projectDir = createTempProject({ 'target/inner.js': 'let inner = 1;' });
 
-			const result = runCli(['-n', '-s', '-p', '--dp', path.join(projectDir, 'target')], projectDir);
+			const result = await runMain(['-n', '-s', '-p', '--dp', path.join(projectDir, 'target')], projectDir);
 
 			assert.match(result.stdout, /inner\.js Content :/);
 		});
 
-		it('gathers a --dp folder whose name has spaces and unicode characters', () => {
+		it('gathers a --dp folder whose name has spaces and unicode characters', async () => {
 			projectDir = createTempProject({ 'my project ملف/inner.js': 'let inner = 1;' });
 
-			const result = runCli(['-n', '-s', '-p', '--dp', path.join(projectDir, 'my project ملف')], projectDir);
+			const result = await runMain(['-n', '-s', '-p', '--dp', path.join(projectDir, 'my project ملف')], projectDir);
 
 			assert.equal(result.status, 0);
 			assert.match(result.stdout, /inner\.js Content :/);
@@ -231,6 +234,51 @@ describe('main', () => {
 
 		it('tells which directory path was selected when a prompt is skipped', () => {
 			assert.match(printed.stdout, /Your directory path :\n"\.\/" has been selected as the default/);
+		});
+	});
+
+	describe('copying the result', () => {
+		let projectDir;
+		let write;
+
+		beforeEach(() => {
+			write = mock.method(clipboard, 'write', async () => {});
+			projectDir = createTempProject(sampleFiles);
+		});
+
+		afterEach(() => {
+			mock.restoreAll();
+			removeTempProject(projectDir);
+		});
+
+		it('copies the whole result to the clipboard with -c and tells the user', async () => {
+			const result = await runMain(['-D', '-s', '-c'], projectDir);
+
+			assert.equal(result.status, 0);
+			assert.equal(write.mock.callCount(), 1);
+			assert.match(write.mock.calls[0].arguments[0], /src\/app\.js Content :/);
+			assert.match(result.stdout, /Copied to your clipboard/);
+		});
+
+		it('does not touch the clipboard when -c is not passed', async () => {
+			await runMain(['-D', '-s'], projectDir);
+
+			assert.equal(write.mock.callCount(), 0);
+		});
+	});
+
+	describe('showing help and version', () => {
+		const versionRun = useMainRun(['--version'], sampleFiles);
+		const helpRun = useMainRun(['--help'], sampleFiles);
+
+		it('prints the package version and exits with code 0 for --version', () => {
+			assert.equal(versionRun.status, 0);
+			assert.equal(versionRun.stdout.trim(), packageInfo.version);
+		});
+
+		it('prints the usage and exits with code 0 for --help', () => {
+			assert.equal(helpRun.status, 0);
+			assert.match(helpRun.stdout, /Usage: \S+ \[options\]/);
 		});
 	});
 });

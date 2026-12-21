@@ -1,4 +1,4 @@
-import { describe, it, afterEach } from 'node:test';
+import { describe, it, before, after, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -8,96 +8,92 @@ import { createTempProject, removeTempProject } from '../support/tempProject.js'
 import { createTempRepo, writeFiles } from '../support/tempRepo.js';
 
 describe('getChangedFiles', () => {
+	const extraDirs = [];
 	let repoDir;
+	let changes;
 
-	afterEach(() => removeTempProject(repoDir));
+	before(async () => {
+		repoDir = await createTempRepo({
+			'modified.js': 'one',
+			'deleted.js': 'one',
+			'unstaged.js': 'one',
+			'unchanged.js': 'one',
+			'src/inside.js': 'one',
+		});
+		writeFiles(repoDir, {
+			'modified.js': 'two',
+			'added.js': 'new',
+			'src/inside.js': 'two',
+			'src/outside-new.js': 'new',
+			'new-folder/ملف جديد.js': 'new',
+			'nested/inner.js': 'new',
+		});
+		fs.rmSync(path.join(repoDir, 'deleted.js'));
+		await simpleGit(repoDir).add('added.js');
+		await simpleGit(repoDir).rm(['--cached', 'unstaged.js']);
+		await simpleGit(path.join(repoDir, 'nested')).init();
 
-	it('returns an empty list when nothing changed since the last commit', async () => {
-		repoDir = await createTempRepo({ 'a.js': 'one' });
-
-		const changes = await getChangedFiles(repoDir);
-
-		assert.deepEqual(changes, []);
+		changes = await getChangedFiles(repoDir);
 	});
 
-	it('reports an edited file as modified', async () => {
-		repoDir = await createTempRepo({ 'a.js': 'one' });
-		writeFiles(repoDir, { 'a.js': 'two' });
+	after(() => removeTempProject(repoDir));
 
-		const changes = await getChangedFiles(repoDir);
+	afterEach(() => extraDirs.splice(0).forEach(removeTempProject));
 
-		assert.deepEqual(changes, [{ relativePath: 'a.js', status: 'modified' }]);
+	function changesOf(relativePath) {
+		return changes.filter((change) => change.relativePath === relativePath);
+	}
+
+	it('reports an edited file as modified', () => {
+		assert.deepEqual(changesOf('modified.js'), [{ relativePath: 'modified.js', status: 'modified' }]);
 	});
 
-	it('reports a removed file as deleted', async () => {
-		repoDir = await createTempRepo({ 'a.js': 'one' });
-		fs.rmSync(path.join(repoDir, 'a.js'));
-
-		const changes = await getChangedFiles(repoDir);
-
-		assert.deepEqual(changes, [{ relativePath: 'a.js', status: 'deleted' }]);
+	it('reports a removed file as deleted', () => {
+		assert.deepEqual(changesOf('deleted.js'), [{ relativePath: 'deleted.js', status: 'deleted' }]);
 	});
 
-	it('reports a new staged file as added', async () => {
-		repoDir = await createTempRepo({ 'a.js': 'one' });
-		writeFiles(repoDir, { 'b.js': 'new' });
-		await simpleGit(repoDir).add('b.js');
-
-		const changes = await getChangedFiles(repoDir);
-
-		assert.deepEqual(changes, [{ relativePath: 'b.js', status: 'added' }]);
+	it('reports a new staged file as added', () => {
+		assert.deepEqual(changesOf('added.js'), [{ relativePath: 'added.js', status: 'added' }]);
 	});
 
-	it('reports every file of a new folder as untracked, keeping non-English names readable', async () => {
-		repoDir = await createTempRepo({ 'a.js': 'one' });
-		writeFiles(repoDir, { 'new/ملف جديد.js': 'new' });
+	it('reports every file of a new folder as untracked, keeping non-English names readable', () => {
+		assert.deepEqual(changesOf('new-folder/ملف جديد.js'), [{ relativePath: 'new-folder/ملف جديد.js', status: 'untracked' }]);
+	});
 
-		const changes = await getChangedFiles(repoDir);
+	it('reports a file removed from tracking but kept on disk once, as deleted', () => {
+		assert.deepEqual(changesOf('unstaged.js'), [{ relativePath: 'unstaged.js', status: 'deleted' }]);
+	});
 
-		assert.deepEqual(changes, [{ relativePath: 'new/ملف جديد.js', status: 'untracked' }]);
+	it('skips an untracked repository nested inside the project', () => {
+		assert.deepEqual(changes.filter(({ relativePath }) => relativePath.startsWith('nested')), []);
+	});
+
+	it('does not report a file that did not change', () => {
+		assert.deepEqual(changesOf('unchanged.js'), []);
 	});
 
 	it('returns paths relative to the given folder and skips changes outside it', async () => {
-		repoDir = await createTempRepo({ 'root.js': 'one', 'src/a.js': 'one' });
-		writeFiles(repoDir, { 'root.js': 'two', 'src/a.js': 'two', 'src/b.js': 'new' });
+		const insideChanges = await getChangedFiles(path.join(repoDir, 'src'));
 
-		const changes = await getChangedFiles(path.join(repoDir, 'src'));
-
-		assert.deepEqual(changes, [
-			{ relativePath: 'a.js', status: 'modified' },
-			{ relativePath: 'b.js', status: 'untracked' },
+		assert.deepEqual(insideChanges, [
+			{ relativePath: 'inside.js', status: 'modified' },
+			{ relativePath: 'outside-new.js', status: 'untracked' },
 		]);
 	});
 
-	it('reports a file removed from tracking but kept on disk once, as deleted', async () => {
-		repoDir = await createTempRepo({ 'a.js': 'one' });
-		await simpleGit(repoDir).rm(['--cached', 'a.js']);
+	it('returns an empty list when nothing changed since the last commit', async () => {
+		const cleanRepoDir = await createTempRepo({ 'a.js': 'one' });
+		extraDirs.push(cleanRepoDir);
 
-		const changes = await getChangedFiles(repoDir);
+		const cleanChanges = await getChangedFiles(cleanRepoDir);
 
-		assert.deepEqual(changes, [{ relativePath: 'a.js', status: 'deleted' }]);
-	});
-
-	it('skips an untracked repository nested inside the project', async () => {
-		repoDir = await createTempRepo({ 'a.js': 'one' });
-		writeFiles(repoDir, { 'inner/b.js': 'new' });
-		await simpleGit(path.join(repoDir, 'inner')).init();
-
-		const changes = await getChangedFiles(repoDir);
-
-		assert.deepEqual(changes, []);
+		assert.deepEqual(cleanChanges, []);
 	});
 
 	it('fails with a clear message when the folder is not a Git repository', async () => {
-		repoDir = createTempProject({ 'a.js': 'one' });
+		const plainDir = createTempProject({ 'a.js': 'one' });
+		extraDirs.push(plainDir);
 
-		await assert.rejects(getChangedFiles(repoDir), /Git repository with at least one commit/);
-	});
-
-	it('fails with a clear message when the repository has no commit yet', async () => {
-		repoDir = createTempProject({ 'a.js': 'one' });
-		await simpleGit(repoDir).init();
-
-		await assert.rejects(getChangedFiles(repoDir), /Git repository with at least one commit/);
+		await assert.rejects(getChangedFiles(plainDir), /Git repository with at least one commit/);
 	});
 });

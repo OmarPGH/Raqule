@@ -1,10 +1,12 @@
 import { describe, it, beforeEach, afterEach, mock } from 'node:test';
 import assert from 'node:assert/strict';
 import { buildAskAbout } from '../../src/input/ask.js';
+import { diffModes, diffModeDefault } from '../../src/shared/constants.js';
 
 const failingPrompts = {
 	input: async () => { throw new Error('unexpected prompt'); },
 	confirm: async () => { throw new Error('unexpected prompt'); },
+	select: async () => { throw new Error('unexpected prompt'); },
 };
 
 const buildSilent = (flags) => buildAskAbout(flags, failingPrompts);
@@ -74,6 +76,23 @@ describe('buildAskAbout when no prompt should be shown', () => {
 		assert.equal(addConfigFile, true);
 	});
 
+	it('returns the mode typed after --diff without prompting', async () => {
+		const diffMode = await buildSilent({ diff: 'short' }).diffMode();
+
+		assert.equal(diffMode, 'short');
+	});
+
+	for (const [mode, flags] of [
+		['-n', { nonInteractive: true, diff: true }],
+		['-D', { default: true, diff: true }],
+	]) {
+		it(`uses the default diff mode when ${mode} is used and --diff has no mode`, async () => {
+			const diffMode = await buildSilent(flags).diffMode();
+
+			assert.equal(diffMode, diffModeDefault);
+		});
+	}
+
 	it('keeps the flags of one instance separate from the flags of another', async () => {
 		const first = buildSilent({ directoryPath: '/project-a' });
 		const second = buildSilent({ directoryPath: '/project-b' });
@@ -113,6 +132,7 @@ describe('buildAskAbout when the user must be prompted', () => {
 		fakePrompts = {
 			input: mock.fn(async () => 'typed answer'),
 			confirm: mock.fn(async () => true),
+			select: mock.fn(async () => 'lines'),
 		};
 	});
 
@@ -149,6 +169,18 @@ describe('buildAskAbout when the user must be prompted', () => {
 		assert.deepEqual(fakePrompts.confirm.mock.calls[0].arguments[0], {
 			message: 'Do you want to add a config file :',
 			default: false,
+		});
+	});
+
+	it('asks for the diff mode as a selection of every mode that defaults to the full mode', async () => {
+		const diffMode = await buildAskAbout({ diff: true }, fakePrompts).diffMode();
+
+		assert.equal(diffMode, 'lines');
+		assert.equal(fakePrompts.select.mock.callCount(), 1);
+		assert.deepEqual(fakePrompts.select.mock.calls[0].arguments[0], {
+			message: 'What should the diff include :',
+			default: diffModeDefault,
+			choices: diffModes,
 		});
 	});
 

@@ -8,8 +8,8 @@ import { outputFileName } from './shared/index.js';
 import { prepareDiff } from './diff/index.js';
 import { config } from './config/index.js';
 
-async function main() {
-	let flags = validateFlags(readFlags(), flagLabel);
+async function main(argv = process.argv) {
+	let flags = validateFlags(readFlags(argv), flagLabel);
 	let askAbout = buildAskAbout(flags);
 	const updateAskAbout = () => askAbout = buildAskAbout(flags);
 	const dirPath = await validateDirectory(path.resolve(await askAbout.dirPath()));
