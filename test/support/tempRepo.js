@@ -3,13 +3,13 @@ import path from 'node:path';
 import { simpleGit } from 'simple-git';
 import { createTempProject } from './tempProject.js';
 
+const committer = ['user.name=test', 'user.email=test@test.com'];
+
 export async function createTempRepo(files) {
 	const repoDir = createTempProject(files);
-	const git = simpleGit(repoDir);
+	const git = simpleGit({ baseDir: repoDir, config: committer });
 
 	await git.init();
-	await git.addConfig('user.name', 'test');
-	await git.addConfig('user.email', 'test@test.com');
 	await git.add('.');
 	await git.commit('first', { '--no-gpg-sign': null });
 
