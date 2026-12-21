@@ -57,3 +57,11 @@ If you are solving a problem, write the simplest possible code to
 achieve it (simple code, not just a simple fix). Avoid
 over-engineering---keep your implementation simple, clean, and highly
 readable.
+
+
+## Keep the Tests Fast
+
+Test the functions directly. Do not spawn the CLI in a new process: call
+`main()` in the same process with `runMain` from `test/support/`. Prefer
+a fake `git` object over a real repository, and if a test needs a real
+one, build it once in `before()` instead of once per test.
